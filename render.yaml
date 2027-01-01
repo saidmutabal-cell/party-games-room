@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: party-games-room
+    env: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
