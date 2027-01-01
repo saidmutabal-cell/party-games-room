@@ -140,7 +140,7 @@ function teamName(tm){return TEAM_META[tm]?((me&&me.lang==="en")?TEAM_META[tm].e
 function drawAvPick(){$("avPick").innerHTML=AVATARS.map(a=>a.startsWith("/img/")?`<img class="avPick ${a===selAvatar?"sel":""}" data-av="${a}" src="${a}">`:`<span class="avPick ${a===selAvatar?"sel":""}" data-av="${a}" style="display:inline-flex;align-items:center;justify-content:center;font-size:26px;background:#241a4d">${a}</span>`).join("");
   $("avPick").querySelectorAll("[data-av]").forEach(sp=>sp.onclick=()=>{selAvatar=sp.dataset.av;drawAvPick();});}
 drawAvPick();
-function savedScore(name){try{const s=JSON.parse(localStorage.getItem("pgScore")||"null");return s&&s.name===name?s.score:0;}catch(e){return 0;}}
+function savedScore(name){try{const s=JSON.parse(localStorage.getItem("pgScore2")||"null");return s&&s.name===name?s.score:0;}catch(e){return 0;}}
 function confetti(){const cols=["#f59e0b","#ef4444","#22c55e","#3b82f6","#e879f9","#facc15"];
   for(let i=0;i<46;i++){const d=document.createElement("div");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%cols.length];d.style.animationDuration=(2.2+Math.random()*1.8)+"s";d.style.transform="rotate("+(Math.random()*360)+"deg)";document.body.appendChild(d);setTimeout(()=>d.remove(),4300);}}
 let muted=false;try{muted=localStorage.getItem("pgMute")==="1";}catch(e){}
@@ -200,7 +200,7 @@ async function poll(){if(!me)return;state=await api("/api/state?playerId="+me.id
   const mine=state.players.find(p=>p.id===me.id);
   if(state.yourMocked>(window._mk||0)){window._mk=state.yourMocked;mockBurst();}
   if(state.yourBadges&&state.yourBadges.length){try{localStorage.setItem("pgBadges",JSON.stringify({name:me.name,badges:state.yourBadges}));}catch(e){}}
-  if(mine)try{localStorage.setItem("pgScore",JSON.stringify({name:mine.name,score:mine.score}));}catch(e){}
+  if(mine)try{localStorage.setItem("pgScore2",JSON.stringify({name:mine.name,score:mine.score}));}catch(e){}
   $("reactBar").style.display="flex";
   (state.reactions||[]).forEach(r=>{if(r.at>lastReactAt){lastReactAt=r.at;const f=document.createElement("div");f.className="floatE";f.textContent=r.e;f.style.left=(8+Math.random()*80)+"vw";$("floatLayer").appendChild(f);setTimeout(()=>f.remove(),3500);}});
   if(state.phase==="round"&&state.round){const sl=Math.ceil((state.round.endsAt-Date.now())/1000);if(sl<=3&&sl>=1&&sl!==lastBeepSec){lastBeepSec=sl;blip(880,.12);}if(sl>3)lastBeepSec=-1;}

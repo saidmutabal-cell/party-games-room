@@ -253,7 +253,7 @@ function closeRound(){
     const winWords=picked.filter(k=>counts[k]===minCount);
     players.forEach(p=>{const a=answers.get(p.id);let pts=0,win=false,given=null;
       if(a){given=p.lang==="en"?r.optionsEn[a.payload]:r.options[a.payload];
-        if(!allSame&&counts[a.payload]===minCount){win=true;pts=Math.round(300/minCount);}}
+        if(!allSame&&counts[a.payload]===minCount){win=true;pts=Math.max(1,Math.round(20/minCount));}}
       p.score+=pts;perPlayer.push({name:p.name,given,correct:win,points:pts});});
     lastResults={round:roundIdx+1,type:r.type,correctAr:allSame?"الكل اختار نفس الكلمة":winWords.map(k=>r.options[k]).join("، "),
       correctEn:allSame?"Everyone picked the same word":winWords.map(k=>r.optionsEn[k]).join(", "),perPlayer};
@@ -262,7 +262,7 @@ function closeRound(){
       const a=answers.get(p.id);let correct=false,pts=0,given=null;
       if(a){given=a.payload;
         correct=r.type==="mcq"?a.payload===r.correct:matchAny(a.payload,p.lang==="en"?r.acceptedEn:r.accepted)||matchAny(a.payload,r.accepted);
-        if(correct){const el=Math.min(a.at-roundStartedAt,limitMs);pts=500+Math.round(500*(1-el/limitMs));}}
+        if(correct){const el=Math.min(a.at-roundStartedAt,limitMs);pts=10+Math.round(10*(1-el/limitMs));}}
       p.score+=pts;perPlayer.push({name:p.name,given,correct,points:pts});
     });
     lastResults={round:roundIdx+1,type:r.type,correctAr:r.type==="mcq"?r.options[r.correct]:(r.type==="picture"?r.correctAr:r.accepted[0]),
@@ -282,9 +282,9 @@ function closeRound(){
       const getV=ci=>{const c=catsAr[ci];const key=p.lang==="en"?CATEGORIES_EN[ci]:c;return a&&a.payload?(a.payload[key]||a.payload[c]||""):"";};
       const mandatoryOk=!!(String(getV(2)).trim()&&String(getV(3)).trim()); // النبات والجماد إجباريان: بدونهما لا نقاط هذه الجولة
       catsAr.forEach((c,ci)=>{const key=p.lang==="en"?CATEGORIES_EN[ci]:c;const val=a&&a.payload?(a.payload[key]||a.payload[c]||""):"";
-        let cp=0;if(mandatoryOk&&catOk(p,ci,val))cp=norm[c][normalize(val)].length===1?200:100;
+        let cp=0;if(mandatoryOk&&catOk(p,ci,val))cp=norm[c][normalize(val)].length===1?4:2;
         detail[key]={value:val,points:cp,valid:catOk(p,ci,val)};pts+=cp;});
-      if(a&&pts>0){const el=Math.min(a.at-roundStartedAt,limitMs);pts+=Math.round(100*(1-el/limitMs));}
+      if(a&&pts>0){const el=Math.min(a.at-roundStartedAt,limitMs);pts+=Math.round(4*(1-el/limitMs));}
       p.score+=pts;perPlayer.push({name:p.name,points:pts,detail});});
     lastResults={round:roundIdx+1,type:r.type,letter:r.letter,letterEn:r.letterEn,perPlayer};
   }
@@ -326,16 +326,16 @@ function startArcade(kind){game=kind;lastResults=null;phase="board";
   if(kind==="taprace"){arcade.endsAt=Date.now()+45000;}
   later(finishArcade,arcade.endsAt-Date.now());}
 function finishArcade(){if(!arcade||phase!=="board")return;const k=arcade.kind;
-  if(k==="snake")players.forEach(p=>{p.score+=(arcade.scores.get(p.id)||0)*50;});
-  else if(k==="runner")players.forEach(p=>{p.score+=Math.floor(arcade.scores.get(p.id)||0);});
-  else if(k==="maze"){const pts=[1000,800,600,400,200,100,100,100];arcade.finishOrder.forEach((pid,i)=>{const p=players.find(x=>x.id===pid);if(p)p.score+=pts[Math.min(i,pts.length-1)];});}
-  else if(k==="reaction"){const pts=[1000,800,600,400,200,100,100,100];
+  if(k==="snake")players.forEach(p=>{p.score+=(arcade.scores.get(p.id)||0)*1;});
+  else if(k==="runner")players.forEach(p=>{p.score+=Math.min(20,Math.floor((arcade.scores.get(p.id)||0)/30));});
+  else if(k==="maze"){const pts=[20,16,12,8,4,2,2,2];arcade.finishOrder.forEach((pid,i)=>{const p=players.find(x=>x.id===pid);if(p)p.score+=pts[Math.min(i,pts.length-1)];});}
+  else if(k==="reaction"){const pts=[20,16,12,8,4,2,2,2];
     const ranked=players.filter(p=>(arcade.taps.get(p.id)||-1)>=0).sort((a,b)=>arcade.taps.get(a.id)-arcade.taps.get(b.id));
     ranked.forEach((p,i)=>{p.score+=pts[Math.min(i,pts.length-1)];});}
-  else if(k==="taprace"){const pts=[1000,800,600,400,200,100,100,100];
+  else if(k==="taprace"){const pts=[20,16,12,8,4,2,2,2];
     const ranked=[...players].sort((a,b)=>(arcade.scores.get(b.id)||0)-(arcade.scores.get(a.id)||0));
     ranked.forEach((p,i)=>{if((arcade.scores.get(p.id)||0)>0)p.score+=pts[Math.min(i,pts.length-1)];});}
-  else if(k==="dice"){const pts=[1000,800,600,400,200,100,100,100];
+  else if(k==="dice"){const pts=[20,16,12,8,4,2,2,2];
     const ranked=[...players].sort((a,b)=>{const da=arcade.dice.get(a.id)||{best:0,bestAt:0,rolls:0},db=arcade.dice.get(b.id)||{best:0,bestAt:0,rolls:0};
       return db.best-da.best||da.bestAt-db.bestAt||db.rolls-da.rolls;});
     ranked.forEach((p,i)=>{const d=arcade.dice.get(p.id);if(d&&d.best>0)p.score+=pts[Math.min(i,pts.length-1)];});}
@@ -529,16 +529,16 @@ function startHangman(){const raw=HANG_WORDS[pickFresh(HANG_WORDS,"hw",1)[0]];
   game="hangman";phase="board";lastResults=null;later(()=>finishHangman(),120000);}
 function hangRevealed(p){const my=hg.tries.get(p.id)||{guessed:[],wrong:0};return hg.word.split("").filter(c=>my.guessed.includes(c)).length;}
 function finishHangman(){if(!hg||phase!=="board")return;
-  const pts=[1000,800,600,400,200,100,100,100];
+  const pts=[20,16,12,8,4,2,2,2];
   const solved=players.filter(p=>hg.solvedAt.has(p.id)).sort((a,b)=>(((hg.tries.get(a.id)||{}).wrong||0)-((hg.tries.get(b.id)||{}).wrong||0))||(hg.solvedAt.get(a.id)-hg.solvedAt.get(b.id)));
   solved.forEach((p,i)=>{p.score+=pts[Math.min(i,pts.length-1)];});
-  players.filter(p=>!hg.solvedAt.has(p.id)&&hangRevealed(p)>=Math.ceil(hg.word.length/2)).forEach(p=>p.score+=150);
+  players.filter(p=>!hg.solvedAt.has(p.id)&&hangRevealed(p)>=Math.ceil(hg.word.length/2)).forEach(p=>p.score+=3);
   phase="finished";onGameFinished();}
 function startTyperace(){const host=players.find(p=>p.id===hostId)||players[0];const en=host&&host.lang==="en";const bank=en?TYPE_EN:TYPE_AR;
   tr={sentence:bank[pickFresh(bank,en?"te":"ta",1)[0]],doneAt:new Map(),startAt:Date.now(),endsAt:Date.now()+90000};
   game="typerace";phase="board";lastResults=null;later(()=>finishTyperace(),90000);}
 function finishTyperace(){if(!tr||phase!=="board")return;
-  const pts=[1000,800,600,400,200,100,100,100];
+  const pts=[20,16,12,8,4,2,2,2];
   const ranked=players.filter(p=>tr.doneAt.has(p.id)).sort((a,b)=>tr.doneAt.get(a.id)-tr.doneAt.get(b.id));
   ranked.forEach((p,i)=>{p.score+=pts[Math.min(i,pts.length-1)];});
   phase="finished";onGameFinished();}
@@ -549,7 +549,7 @@ function startWordGuess(){const host=players.find(p=>p.id===hostId)||players[0];
   game="wordguess";phase="board";lastResults=null;
   later(()=>finishWordGuess(),150000);}
 function finishWordGuess(){if(!wg||phase!=="board")return;
-  const pts=[1000,800,600,400,200,100,100,100];
+  const pts=[20,16,12,8,4,2,2,2];
   const ranked=players.filter(p=>wg.solvedAt.has(p.id)).sort((a,b)=>((wg.tries.get(a.id)||[]).length-(wg.tries.get(b.id)||[]).length)||(wg.solvedAt.get(a.id)-wg.solvedAt.get(b.id)));
   ranked.forEach((p,i)=>{p.score+=pts[Math.min(i,pts.length-1)];});
   phase="finished";onGameFinished();}
@@ -565,7 +565,7 @@ function startMemory(){const boards=new Map();
   game="memory";phase="board";lastResults=null;
   later(()=>finishMemory(),60000);}
 function finishMemory(){if(!mem||phase!=="board")return;
-  const pts=[1000,800,600,400,200,100,100,100];
+  const pts=[20,16,12,8,4,2,2,2];
   const gp=p=>{const b=mem.boards.get(p.id);return b?b.pairs:0;};
   const gl=p=>{const b=mem.boards.get(p.id);return b?b.lastAt:Infinity;};
   const ranked=[...players].sort((a,b)=>gp(b)-gp(a)||gl(a)-gl(b));
@@ -578,7 +578,7 @@ function unoDeck(){const cols=["r","y","g","b"];const d=[];
     for(const a of ["skip","rev","draw2"]){d.push({c,v:a});d.push({c,v:a});}}
   for(let i=0;i<4;i++){d.push({c:"w",v:"wild"});d.push({c:"w",v:"wild4"});}
   return shuffle(d);}
-function unoValue(card){if(card.v==="wild"||card.v==="wild4")return 50;
+function unoValue(card){if(card.v==="wild"||card.v==="wild4")return 20;
   if(card.v==="skip"||card.v==="rev"||card.v==="draw2")return 20;
   return parseInt(card.v)||0;}
 function unoDrawCards(n){const out=[];for(let i=0;i<n;i++){if(!uno.deck.length){const top=uno.discard.pop();uno.deck=shuffle(uno.discard);uno.discard=[top];}
@@ -817,7 +817,7 @@ async function handleApi(pathname,method,body,query,res){
       ttt.board[cell]=mark;
       const w=tttWinner(ttt.board);
       if(w){ttt.over=true;ttt.line=w.line;ttt.winnerId=mark==="X"?ttt.xId:ttt.oId;
-        const wp=players.find(x=>x.id===ttt.winnerId);if(wp)wp.score+=300;}
+        const wp=players.find(x=>x.id===ttt.winnerId);if(wp)wp.score+=10;}
       else if(ttt.board.every(x=>x)){ttt.over=true;ttt.draw=true;players.forEach(x=>{if(x.id===ttt.xId||x.id===ttt.oId)x.score+=100;});}
       else ttt.turnId=ttt.turnId===ttt.xId?ttt.oId:ttt.xId;
       return send(res,200,{ok:true});
@@ -830,7 +830,7 @@ async function handleApi(pathname,method,body,query,res){
       const m=legal.find(x=>x.from===body.from&&x.to===body.to);
       if(!m)return send(res,400,{error:"illegal move"});
       CH.move(chess,m);
-      if(chess.over){if(chess.winner){const wp=players.find(x=>x.id===(chess.winner==="w"?chess.whiteId:chess.blackId));if(wp)wp.score+=500;}
+      if(chess.over){if(chess.winner){const wp=players.find(x=>x.id===(chess.winner==="w"?chess.whiteId:chess.blackId));if(wp)wp.score+=20;}
         else if(chess.draw)players.forEach(x=>{if(x.id===chess.whiteId||x.id===chess.blackId)x.score+=150;});}
       return send(res,200,{ok:true});
     }
@@ -840,7 +840,7 @@ async function handleApi(pathname,method,body,query,res){
     const p=auth(body);if(!p)return send(res,403,{error:"unknown"});
     if(game==="chess"&&chess&&!chess.over&&(p.id===chess.whiteId||p.id===chess.blackId)){
       chess.over=true;chess.winner=p.id===chess.whiteId?"b":"w";
-      const wp=players.find(x=>x.id===(chess.winner==="w"?chess.whiteId:chess.blackId));if(wp)wp.score+=500;
+      const wp=players.find(x=>x.id===(chess.winner==="w"?chess.whiteId:chess.blackId));if(wp)wp.score+=20;
       return send(res,200,{ok:true});}
     return send(res,400,{error:"no chess"});
   }
