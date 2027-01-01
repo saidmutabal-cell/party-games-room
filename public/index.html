@@ -50,13 +50,22 @@ input:focus{outline:2px solid #f97316;border-color:transparent}
 .nameOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
 .opt.sel{border:2px solid #ff8a00;background:rgba(255,138,0,.30);font-weight:700}
 
-.unoHand{display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:18px 10px 10px;margin-top:4px;scrollbar-width:none}.unoHand::-webkit-scrollbar{display:none}.unoHand .ucard{flex:0 0 auto;margin-inline-start:-18px;box-shadow:-4px 0 10px rgba(0,0,0,.4);transition:transform .12s}.unoHand .ucard:first-child{margin-inline-start:0}.unoHand .ucard.playable{transform:translateY(-10px)}
-.ucard{border:none;border-radius:12px;min-width:56px;padding:12px 6px;font-size:17px;font-weight:800;color:#fff;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35)}
-.ucard small{display:block;font-size:10px;font-weight:600;opacity:.9}
-.ucard.r{background:#dc2626}.ucard.y{background:#eab308;color:#422006}.ucard.g{background:#16a34a}.ucard.b{background:#2563eb}.ucard.w{background:linear-gradient(135deg,#dc2626,#eab308,#16a34a,#2563eb)}
-.ucard.playable{outline:3px solid #fff;transform:translateY(-4px)}
-.ucard.dim{opacity:.45}
-.unoTop{display:inline-block;border-radius:14px;padding:16px 22px;font-size:26px;font-weight:900;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.unoHand{display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:center;padding:30px 16px 16px;margin-top:2px;scrollbar-width:none}.unoHand::-webkit-scrollbar{display:none}
+.unoHand .ucard{margin-inline-start:-27px;transform-origin:50% 145%;transition:transform .15s,box-shadow .15s}
+.unoHand .ucard:first-child{margin-inline-start:0}
+.ucard{display:inline-block;position:relative;border:none;background:#fff;border-radius:11px;width:62px;height:90px;padding:3px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.45);vertical-align:middle}
+.ucard.big{width:76px;height:110px;cursor:default}
+.uIn{position:relative;display:block;width:100%;height:100%;border-radius:8px;overflow:hidden}
+.uOval{position:absolute;left:50%;top:50%;width:80%;height:60%;transform:translate(-50%,-50%) rotate(-18deg);background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.uBig{font-size:30px;font-weight:900;font-style:italic;transform:rotate(18deg);text-shadow:1.5px 1.5px 0 rgba(0,0,0,.5);line-height:1}
+.ucard.big .uBig{font-size:38px}
+.uCor{position:absolute;font-size:12px;font-weight:900;font-style:italic;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.65);z-index:2;line-height:1}
+.uCor.tl{top:4px;left:6px}.uCor.br{bottom:4px;right:6px;transform:rotate(180deg)}
+.ucard.big .uCor{font-size:14px}
+.uSq{display:grid;grid-template-columns:1fr 1fr;gap:1.5px;width:27px;height:27px;transform:rotate(18deg)}
+.uSq i{display:block;border-radius:2px}
+.ucard.playable{box-shadow:0 0 0 2.5px #fff,0 10px 18px rgba(0,0,0,.55)}
+.ucard.dim{opacity:.5}
 .colDot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-3px;border:2px solid #fff}
 .colBtn{border:2px solid #fff;border-radius:12px;padding:12px 0;font-weight:800;color:#fff;cursor:pointer;width:100%}
 .wgRow{display:flex;gap:5px;justify-content:center;margin:4px 0}
@@ -416,8 +425,12 @@ const MEM_EMOJI=["🍎","🍕","🚗","🐶","⚽","🎸","🚀","🌙","⭐","�
 // --- أونو ---
 let unoPending=null;
 const UNO_COL={r:"#dc2626",y:"#eab308",g:"#16a34a",b:"#2563eb"};
-const UNO_LBL={skip:"🚫",rev:"↩️",draw2:"+2",wild:"🌈",wild4:"+4"};
-function unoCardHTML(c,big){const lbl=UNO_LBL[c.v]||c.v;return `<span class="unoTop" style="background:${c.c==="w"?"linear-gradient(135deg,#dc2626,#eab308,#16a34a,#2563eb)":UNO_COL[c.c]};${big?"":"font-size:19px;padding:10px 14px"}">${lbl}</span>`;}
+const UNO_LBL={skip:"⊘",rev:"⇄",draw2:"+2",wild:"",wild4:"+4"};
+function unoFace(c){const lbl=UNO_LBL[c.v]||c.v;const bg=c.c==="w"?"#141414":UNO_COL[c.c];
+  const center=c.c==="w"?`<span class="uSq"><i style="background:#dc2626"></i><i style="background:#eab308"></i><i style="background:#16a34a"></i><i style="background:#2563eb"></i></span>`:`<span class="uBig" style="color:${UNO_COL[c.c]}">${lbl}</span>`;
+  const corner=c.c==="w"?(c.v==="wild4"?"+4":""):lbl;
+  return `<span class="uIn" style="background:${bg}"><span class="uCor tl">${corner}</span><span class="uOval">${center}</span><span class="uCor br">${corner}</span></span>`;}
+function unoCardHTML(c,big){return `<span class="ucard${big?" big":""}">${unoFace(c)}</span>`;}
 function renderHangman(sc){const L=t();const H=state.hangman;if(!H)return;
   const left=Math.max(0,Math.ceil((H.endsAt-Date.now())/1000));
   const KB=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
@@ -451,8 +464,10 @@ function renderUno(sc){const L=t();const U=state.uno;if(!U)return;
   h+=`<table>`+U.counts.map(c=>`<tr><td>${c.turn?"▶️ ":""}${c.name}${c.count===1?" — "+L.uno1:""}</td><td>🂡 ${c.count}</td></tr>`).join("")+"</table>";
   const top=U.top;
   const playable=c=>c.c==="w"||c.c===U.currentColor||c.v===top.v;
+  const n=U.yourHand.length,mid=(n-1)/2;
   h+=`<div class="unoHand">`+U.yourHand.map((c,i)=>{const can=U.yourTurn&&playable(c)&&(U.drewIdx==null||U.drewIdx===i);
-    return `<button class="ucard ${c.c} ${can?"playable":"dim"}" data-uc="${i}" ${can?"":"disabled"}>${UNO_LBL[c.v]||c.v}<small>${c.c==="w"?"":colName[c.c]}</small></button>`;}).join("")+"</div>";
+    const off=i-mid,rot=Math.max(-27,Math.min(27,off*4.6)),ty=Math.round(Math.pow(Math.abs(off),1.12)*1.7)-(can?15:0);
+    return `<button class="ucard ${can?"playable":"dim"}" data-uc="${i}" ${can?"":"disabled"} style="transform:rotate(${rot}deg) translateY(${ty}px);z-index:${i}">${unoFace(c)}</button>`;}).join("")+"</div>";
   if(unoPending!=null&&U.yourHand[unoPending]&&U.yourHand[unoPending].c==="w"){
     h+=`<p>${L.chooseColor}</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">`+["r","y","g","b"].map(cc=>`<button class="colBtn" data-col="${cc}" style="background:${UNO_COL[cc]}">${colName[cc]}</button>`).join("")+"</div>";
   }
