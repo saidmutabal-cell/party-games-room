@@ -49,7 +49,7 @@ let hostId=null, hostVotes=new Map(), gameVotes=new Map(), joinSeq=0;
 let settings={rounds:10,time:10}, RC=10, skipVotes=new Set(), champs=[], tour=null, reactions=[], lastGame=null, gameStartScores=new Map(), teamsOn=false, teamCount=2;
 let introGame=null, introEndsAt=0;
 const TEAM_IDS=["red","blue","green","yellow"];
-const BADGE_IDS=["fire","bolt","champ","sniper","hostking"];
+const BADGE_IDS=["fire","bolt","champ","hostking"];
 function awardBadge(p,id){if(!p.badges)p.badges=[];if(!p.badges.includes(id))p.badges.push(id);}
 const NO_TEAM_GAMES=new Set(["ttt","chess","uno"]);
 
@@ -135,10 +135,8 @@ function buildThemeRounds(){const idx=pickFresh(THEMES,"th",10);
   return idx.map(i=>{const item=THEMES[i];const others=shuffle(THEMES.map((_,j)=>j).filter(j=>j!==i)).slice(0,3);
     const opts=shuffle([i,...others]);
     return {type:"mcq",q:"هذا اللحن بأسلوب بداية أي مسلسل؟",qEn:"This tune is in the style of which series intro?",options:opts.map(j=>THEMES[j].name),optionsEn:opts.map(j=>THEMES[j].nameEn),correct:opts.indexOf(i),notes:item.notes,bpm:item.bpm,wave:item.wave};});}
-function buildOddRounds(n){const rounds=[];const used=new Set();
-  for(let r=0;r<RC;r++){let gi=Math.floor(Math.random()*ODD_GROUPS.length);let tries=0;
-    while(used.has(gi)&&tries<20){gi=Math.floor(Math.random()*ODD_GROUPS.length);tries++;}
-    used.add(gi);const g=ODD_GROUPS[gi];
+function buildOddRounds(n){const rounds=[];const gis=pickFresh(ODD_GROUPS,"od",RC);
+  for(let r=0;r<RC;r++){const gi=gis[r%gis.length];const g=ODD_GROUPS[gi];
     const idxs=shuffle(g.w.map((_,i)=>i)).slice(0,n);
     rounds.push({type:"mcq",odd:true,q:"اختر كلمة — الفائز من يختار الكلمة الأقل اختياراً بين اللاعبين",qEn:"Pick a word — the least-picked word wins",options:idxs.map(i=>g.w[i]),optionsEn:idxs.map(i=>g.wEn[i]),correct:-1});}
   return rounds;}
@@ -188,8 +186,6 @@ function onGameFinished(){
       later(()=>{if(phase==="finished")startGame(nx);},6000);}
     else{tour.active=false;tour.done=true;}
   }
-  { const ce=players.filter(p=>(p.cardsEarned||0)>=2).sort((a,b)=>(b.cardsEarned||0)-(a.cardsEarned||0));
-    if(ce.length&&(!ce[1]||ce[0].cardsEarned>ce[1].cardsEarned))awardBadge(ce[0],"sniper"); }
   if(tour&&tour.done){const top=[...players].sort((a,b)=>b.score-a.score)[0];if(top)awardBadge(top,"champ");}
 }
 function startGame(g){
@@ -204,7 +200,7 @@ function startGame(g){
 function beginGame(g){
   if(teamsOn&&NO_TEAM_GAMES.has(g))return "هذه اللعبة لا تُلعب بنظام الفرق";
   RC=settings.rounds;lastGame=g;gameStartScores=new Map(players.map(p=>[p.id,p.score]));
-  players.forEach(p=>{p.streak=0;p.wrong=0;p.cardsEarned=0;p.stAns=0;p.stCor=0;p.stBest=null;if(!p.powers)p.powers=[];if(p.powers.length<1){p.powers.push(Math.random()<0.5?"x2":"steal");p.cardsEarned++;}});
+  players.forEach(p=>{p.streak=0;p.wrong=0;p.stAns=0;p.stCor=0;p.stBest=null;});
   {const hp=players.find(x=>x.id===hostId);if(hp){hp.hostGames=(hp.hostGames||0)+1;if(hp.hostGames>=5)awardBadge(hp,"hostking");}}
   if(g==="quiz"){rounds=buildQuizRounds();game="quiz";lastResults=null;startRound(0);}
   else if(g==="categories"){rounds=buildCategoryRounds();game="categories";lastResults=null;startRound(0);}
@@ -292,12 +288,11 @@ function closeRound(){
       p.score+=pts;perPlayer.push({name:p.name,points:pts,detail});});
     lastResults={round:roundIdx+1,type:r.type,letter:r.letter,letterEn:r.letterEn,perPlayer};
   }
-  { let topP=null,topG=0;
-    players.forEach(p=>{let gain=p.score-(scoreBefore.get(p.id)||0);
+  { players.forEach(p=>{let gain=p.score-(scoreBefore.get(p.id)||0);
       if(gain>0&&doubleRound){p.score+=gain;gain*=2;}
-      if(gain>0&&p.doubleNext){p.score+=gain;p.doubleNext=false;gain*=2;}
-      if(gain>topG){topG=gain;topP=p;}});
-    if(topP&&topP.powers&&topP.powers.length<3){topP.powers.push(Math.random()<0.5?"x2":"steal");topP.cardsEarned=(topP.cardsEarned||0)+1;}
+      const pp=perPlayer.find(x=>x.name===p.name);
+      if(gain>0&&pp&&pp.correct&&(p.streak||0)+1>=3){const bonus=Math.round(gain*0.2);p.score+=bonus;gain+=bonus;}
+    });
   }
   if(lastResults)lastResults.double=doubleRound;
   { let fastest=null,fastestAt=Infinity;
@@ -439,8 +434,7 @@ function stateFor(p){
     settings,lastGame,champs:champs.slice(-8),teamsOn,
     teamTotals:teamsOn?Object.fromEntries(TEAM_IDS.slice(0,teamCount).map(tc=>[tc,players.filter(x=>x.team===tc).reduce((a,x)=>a+x.score,0)])):null, teamCount,
     tour:tour?{active:tour.active,done:!!tour.done,idx:tour.idx,total:tour.queue.length,next:(tour.active&&tour.queue[tour.idx])||null}:null,
-    reactions:reactions.filter(r=>Date.now()-r.at<6000),
-    powers:p?(p.powers||[]):[],doubleNext:p?!!p.doubleNext:false};
+    reactions:reactions.filter(r=>Date.now()-r.at<6000)};
   { let bg=null,bgp=0; if(p&&p.gameStats)for(const k in p.gameStats)if(p.gameStats[k]>bgp){bgp=p.gameStats[k];bg=k;} s.yourStats=(p&&phase==="finished")?{ans:p.stAns||0,cor:p.stCor||0,acc:(p.stAns?Math.round(100*(p.stCor||0)/p.stAns):0),bestMs:p.stBest,bestGame:bg,bestGamePts:bgp}:null;
   s.intro=phase==="intro"?{game:introGame,endsAt:introEndsAt}:null; }
   if(game==="ttt"&&ttt)s.ttt={board:ttt.board,xName:(players.find(x=>x.id===ttt.xId)||{}).name,oName:(players.find(x=>x.id===ttt.oId)||{}).name,
@@ -518,8 +512,8 @@ function resolveImpostor(){if(!imp||imp.sub==="done")return;imp.sub="done";
   phase="finished";}
 // ---------- خمّن الكلمة ----------
 const VM_THEMES=[["🍎","🍌","🍇","🍓","🍉","🍊","🍋","🍒","🍑","🥝"],["🐶","🐱","🐭","🐰","🦊","🐻","🐼","🐸","🐵","🐷"],["🚗","🚕","🚌","🚲","🏍️","🚂","✈️","🚢","🚁","🚜"],["🍔","🍕","🍟","🌮","🍩","🍦","🍿","🍫","🍪","🍰"],["⚽","🏀","🎾","🏐","🎱","🏓","🏸","🥊","🎯","🎮"]];
-function buildVisualRounds(){const out=[];
-  for(let i=0;i<RC;i++){const pool=VM_THEMES[Math.floor(Math.random()*VM_THEMES.length)];
+function buildVisualRounds(){const out=[];const ti=pickFresh(VM_THEMES,"vm",Math.min(RC,VM_THEMES.length));
+  for(let i=0;i<RC;i++){const pool=VM_THEMES[ti[i%ti.length]];
     const grid=[];for(let k=0;k<9;k++)grid.push(pool[Math.floor(Math.random()*pool.length)]);
     const uniq=[...new Set(grid)];const notIn=pool.filter(e=>!uniq.includes(e));
     const kind=["present","absent","count"][Math.floor(Math.random()*3)];
@@ -529,8 +523,8 @@ function buildVisualRounds(){const out=[];
     else{const c=uniq[Math.floor(Math.random()*uniq.length)];const dec=shuffle(notIn).slice(0,3);opts=shuffle([c,...dec]);correct=opts.indexOf(c);q="أي واحد كان موجوداً بالشبكة؟";qEn="Which one was IN the grid?";}
     out.push({type:"mcq",q,qEn,options:opts,optionsEn:opts,correct,grid});}
   return out;}
-function buildTrueFalseRounds(){return shuffle([...TRUEFALSE]).slice(0,RC).map(x=>({type:"mcq",q:x.t,qEn:x.tEn,options:["✅ صح","❌ خطأ"],optionsEn:["✅ True","❌ False"],correct:x.a?0:1}));}
-function startHangman(){const raw=HANG_WORDS[Math.floor(Math.random()*HANG_WORDS.length)];
+function buildTrueFalseRounds(){return pickFresh(TRUEFALSE,"tf",RC).map(i=>{const x=TRUEFALSE[i];return {type:"mcq",q:x.t,qEn:x.tEn,options:["✅ صح","❌ خطأ"],optionsEn:["✅ True","❌ False"],correct:x.a?0:1};});}
+function startHangman(){const raw=HANG_WORDS[pickFresh(HANG_WORDS,"hw",1)[0]];
   hg={word:normalize(raw),wordRaw:raw,tries:new Map(),solvedAt:new Map(),endsAt:Date.now()+120000};
   game="hangman";phase="board";lastResults=null;later(()=>finishHangman(),120000);}
 function hangRevealed(p){const my=hg.tries.get(p.id)||{guessed:[],wrong:0};return hg.word.split("").filter(c=>my.guessed.includes(c)).length;}
@@ -541,7 +535,7 @@ function finishHangman(){if(!hg||phase!=="board")return;
   players.filter(p=>!hg.solvedAt.has(p.id)&&hangRevealed(p)>=Math.ceil(hg.word.length/2)).forEach(p=>p.score+=150);
   phase="finished";onGameFinished();}
 function startTyperace(){const host=players.find(p=>p.id===hostId)||players[0];const en=host&&host.lang==="en";const bank=en?TYPE_EN:TYPE_AR;
-  tr={sentence:bank[Math.floor(Math.random()*bank.length)],doneAt:new Map(),startAt:Date.now(),endsAt:Date.now()+90000};
+  tr={sentence:bank[pickFresh(bank,en?"te":"ta",1)[0]],doneAt:new Map(),startAt:Date.now(),endsAt:Date.now()+90000};
   game="typerace";phase="board";lastResults=null;later(()=>finishTyperace(),90000);}
 function finishTyperace(){if(!tr||phase!=="board")return;
   const pts=[1000,800,600,400,200,100,100,100];
@@ -550,7 +544,7 @@ function finishTyperace(){if(!tr||phase!=="board")return;
   phase="finished";onGameFinished();}
 function startWordGuess(){const host=players.find(p=>p.id===hostId)||players[0];
   const en=host&&host.lang==="en";const bank=en?WORDS_EN:WORDS_AR;
-  const raw=bank[Math.floor(Math.random()*bank.length)];
+  const raw=bank[pickFresh(bank,en?"we":"wa",1)[0]];
   wg={word:en?raw:normalize(raw),wordRaw:raw,tries:new Map(),solvedAt:new Map(),endsAt:Date.now()+150000};
   game="wordguess";phase="board";lastResults=null;
   later(()=>finishWordGuess(),150000);}
@@ -618,7 +612,7 @@ async function handleApi(pathname,method,body,query,res){
     const mySeq=joinSeq++;
     const avRaw=String(body.avatar||"");
     const avatar=/^\/img\/av-[a-z0-9]+\.jpg$/.test(avRaw)?avRaw:[...avRaw].slice(0,2).join("");
-    const p={id:crypto.randomUUID(),token:crypto.randomBytes(12).toString("hex"),name,lang,score:0,seq:mySeq,avatar,color:COLORS[mySeq%COLORS.length],powers:[],doubleNext:false,team:null,badges:Array.isArray(body.badges)?body.badges.filter(b=>BADGE_IDS.includes(b)).slice(0,5):[],streak:0,wrong:0,mocked:0,cardsEarned:0,hostGames:0,stAns:0,stCor:0,stBest:null,gameStats:{}};
+    const p={id:crypto.randomUUID(),token:crypto.randomBytes(12).toString("hex"),name,lang,score:0,seq:mySeq,avatar,color:COLORS[mySeq%COLORS.length],team:null,badges:Array.isArray(body.badges)?body.badges.filter(b=>BADGE_IDS.includes(b)).slice(0,5):[],streak:0,wrong:0,mocked:0,hostGames:0,stAns:0,stCor:0,stBest:null,gameStats:{}};
     if(body.restoreScore){const rs=Number(body.restoreScore);if(rs>0)p.score=Math.min(999999,Math.floor(rs));}
     players.push(p);
     return send(res,200,{playerId:p.id,token:p.token,isHost:hostId===p.id});
@@ -656,18 +650,14 @@ async function handleApi(pathname,method,body,query,res){
     if(!["😂","🔥","👏","😮","❤️","😈"].includes(e))return send(res,400,{error:"bad emoji"});
     reactions.push({e,n:p.name,at:Date.now()});if(reactions.length>24)reactions=reactions.slice(-24);
     return send(res,200,{ok:true});}
-  if(pathname==="/api/power"&&method==="POST"){
+  if(pathname==="/api/vote-host"&&method==="POST"){
     const p=auth(body);if(!p)return send(res,403,{error:"unknown"});
-    if(!p.powers)p.powers=[];
-    const t=body.type;
-    const ix=p.powers.indexOf(t);if(ix<0)return send(res,400,{error:"no card"});
-    if(t==="x2"){if(p.doubleNext)return send(res,400,{error:"already active"});p.powers.splice(ix,1);p.doubleNext=true;return send(res,200,{ok:true});}
-    if(t==="steal"){if(phase==="round"||phase==="board")return send(res,400,{error:"not now"});
-      const leader=[...players].filter(x=>x.id!==p.id).sort((a,b)=>b.score-a.score)[0];
-      if(!leader||leader.score<=0)return send(res,400,{error:"no target"});
-      const amt=Math.min(100,leader.score);leader.score-=amt;p.score+=amt;p.powers.splice(ix,1);
-      return send(res,200,{ok:true,stolen:amt,from:leader.name});}
-    return send(res,400,{error:"bad card"});}
+    if(phase!=="lobby")return send(res,400,{error:"lobby only"});
+    if(!players.some(x=>x.id===body.candidateId))return send(res,400,{error:"bad candidate"});
+    hostVotes.set(p.id,body.candidateId);
+    tallyHost();
+    return send(res,200,{ok:true,hostId});
+  }
   if(pathname==="/api/teams"&&method==="POST"){
     const p=auth(body);if(!p)return send(res,403,{error:"unknown"});
     if(hostId!==p.id)return send(res,403,{error:"host only"});
@@ -684,6 +674,25 @@ async function handleApi(pathname,method,body,query,res){
       teamsOn=true;tp.team=tm;}
     else{teamsOn=!teamsOn;if(!teamsOn)players.forEach(x=>x.team=null);}
     return send(res,200,{ok:true,teamsOn,teamCount});}
+  if(pathname==="/api/tourstart"&&method==="POST"){
+    const p=auth(body);if(!p)return send(res,403,{error:"unknown"});
+    if(hostId!==p.id)return send(res,403,{error:"host only"});
+    if(phase!=="lobby")return send(res,400,{error:"game running"});
+    const q=(Array.isArray(body.games)?body.games:[]).filter(g=>GAMES.includes(g)&&!(teamsOn&&NO_TEAM_GAMES.has(g))).slice(0,5);
+    if(q.length<2)return send(res,400,{error:"pick 2-5 games"});
+    players.forEach(x=>x.score=0);
+    tour={queue:q,idx:0,active:true,done:false};
+    const err=startGame(q[0]);
+    if(err){tour=null;return send(res,400,{error:err});}
+    return send(res,200,{ok:true});}
+  if(pathname==="/api/vote-host"&&method==="POST"){
+    const p=auth(body);if(!p)return send(res,403,{error:"unknown"});
+    if(phase!=="lobby")return send(res,400,{error:"lobby only"});
+    if(!players.some(x=>x.id===body.candidateId))return send(res,400,{error:"bad candidate"});
+    hostVotes.set(p.id,body.candidateId);
+    tallyHost();
+    return send(res,200,{ok:true,hostId});
+  }
   if(pathname==="/api/tourstart"&&method==="POST"){
     const p=auth(body);if(!p)return send(res,403,{error:"unknown"});
     if(hostId!==p.id)return send(res,403,{error:"host only"});

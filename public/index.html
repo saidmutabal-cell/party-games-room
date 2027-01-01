@@ -125,8 +125,8 @@ const T={
 let me=null,state=null,answered=false,selChess=null,fb=null,fbRound=-1;
 const $=id=>document.getElementById(id);
 const t=()=>T[me?me.lang:"ar"];
-const X={ar:{settings:"الإعدادات",roundsL:"الجولات",timeL:"وقت الإجابة (ث)",rematch:"🔁 إعادة المباراة",waShare:"📤 نسخ ملخص للواتساب",copied:"تم النسخ ✅",skip:"تخطي السؤال",statsT:"إحصائياتك",answeredW:"أجبت",correctW:"صح",accW:"الدقة",fastW:"أسرع إجابة صحيحة",bestGameW:"أفضل لعبة لك",startNow:"ابدأ الآن",tourT:"بطولة",tourStart:"🏆 بدء البطولة",champsT:"سجل أبطال الغرفة",inviteT:"ادعُ أصدقاءك لهذه الغرفة",copyLink:"📋 نسخ رابط الغرفة",teamsT:"وضع الفرق",toggle:"تبديل",powersT:"بطاقاتك",cardX2:"🎴 مضاعفة الجولة الجاية",cardSteal:"🎴 سرقة ١٠٠ من المتصدر",nextGame:"اللعبة التالية",tourChamp:"بطل البطولة",summary:"نتيجة المباراة",teamRed:"الفريق الأحمر",teamBlue:"الفريق الأزرق"},
-en:{settings:"Settings",roundsL:"Rounds",timeL:"Answer time (s)",rematch:"🔁 Rematch",waShare:"📤 Copy WhatsApp summary",copied:"Copied ✅",skip:"Skip question",statsT:"Your stats",answeredW:"Answered",correctW:"Correct",accW:"Accuracy",fastW:"Fastest correct answer",bestGameW:"Your best game",startNow:"Start now",tourT:"Tournament",tourStart:"🏆 Start tournament",champsT:"Room champions",inviteT:"Invite friends to this room",copyLink:"📋 Copy room link",teamsT:"Teams mode",toggle:"Toggle",powersT:"Your cards",cardX2:"🎴 Double next round",cardSteal:"🎴 Steal 100 from the leader",nextGame:"Next game",tourChamp:"Tournament champion",summary:"Match result",teamRed:"Red team",teamBlue:"Blue team"}};
+const X={ar:{settings:"الإعدادات",roundsL:"الجولات",timeL:"وقت الإجابة (ث)",rematch:"🔁 إعادة المباراة",waShare:"📤 نسخ ملخص للواتساب",copied:"تم النسخ ✅",skip:"تخطي السؤال",statsT:"إحصائياتك",answeredW:"أجبت",correctW:"صح",accW:"الدقة",fastW:"أسرع إجابة صحيحة",bestGameW:"أفضل لعبة لك",startNow:"ابدأ الآن",tourT:"بطولة",tourStart:"🏆 بدء البطولة",champsT:"سجل أبطال الغرفة",inviteT:"ادعُ أصدقاءك لهذه الغرفة",copyLink:"📋 نسخ رابط الغرفة",teamsT:"وضع الفرق",toggle:"تبديل",nextGame:"اللعبة التالية",tourChamp:"بطل البطولة",summary:"نتيجة المباراة",teamRed:"الفريق الأحمر",teamBlue:"الفريق الأزرق"},
+en:{settings:"Settings",roundsL:"Rounds",timeL:"Answer time (s)",rematch:"🔁 Rematch",waShare:"📤 Copy WhatsApp summary",copied:"Copied ✅",skip:"Skip question",statsT:"Your stats",answeredW:"Answered",correctW:"Correct",accW:"Accuracy",fastW:"Fastest correct answer",bestGameW:"Your best game",startNow:"Start now",tourT:"Tournament",tourStart:"🏆 Start tournament",champsT:"Room champions",inviteT:"Invite friends to this room",copyLink:"📋 Copy room link",teamsT:"Teams mode",toggle:"Toggle",nextGame:"Next game",tourChamp:"Tournament champion",summary:"Match result",teamRed:"Red team",teamBlue:"Blue team"}};
 const x=k=>(X[me?me.lang:"ar"]||X.ar)[k]||k;
 const AV_CHARS=["goku","vegeta","naruto","sasuke","kakashi","luffy","zoro","levi","gojo","tanjiro","deku","sakura","hinata","nezuko","mikasa","shinobu","bulma","erza","asuna","rukia","rem","frieren","yor","momo"];
 const AVATARS=[...AV_CHARS.map(s=>"/img/av-"+s+".jpg"),"😀","😎","🦁","🤠"];
@@ -141,11 +141,6 @@ function drawAvPick(){$("avPick").innerHTML=AVATARS.map(a=>a.startsWith("/img/")
   $("avPick").querySelectorAll("[data-av]").forEach(sp=>sp.onclick=()=>{selAvatar=sp.dataset.av;drawAvPick();});}
 drawAvPick();
 function savedScore(name){try{const s=JSON.parse(localStorage.getItem("pgScore")||"null");return s&&s.name===name?s.score:0;}catch(e){return 0;}}
-function powersHtml(){if(!state)return "";let inner="";
-  if(state.powers&&state.powers.length)inner=state.powers.map(c=>`<button class="opt pwBtn" data-pw="${c}">${c==="x2"?x("cardX2"):x("cardSteal")}</button>`).join("");
-  if(state.doubleNext)inner+=`<span class="small">✖️ ${x("cardX2")} — ON</span>`;
-  return inner?`<div class="pwBar"><span class="small">${x("powersT")}:</span>${inner}</div>`:"";}
-function wirePowers(sc){sc.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>api("/api/power",authBody({type:b.dataset.pw})).then(r=>{if(r&&r.error)alert(r.error);poll();}));}
 function confetti(){const cols=["#f59e0b","#ef4444","#22c55e","#3b82f6","#e879f9","#facc15"];
   for(let i=0;i<46;i++){const d=document.createElement("div");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%cols.length];d.style.animationDuration=(2.2+Math.random()*1.8)+"s";d.style.transform="rotate("+(Math.random()*360)+"deg)";document.body.appendChild(d);setTimeout(()=>d.remove(),4300);}}
 let muted=false;try{muted=localStorage.getItem("pgMute")==="1";}catch(e){}
@@ -158,7 +153,7 @@ $("muteBtn").onclick=()=>{muted=!muted;try{localStorage.setItem("pgMute",muted?"
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
   else alert("للشاشة الكاملة على آيفون: افتح الرابط في سفاري ← زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية» — بتفتح اللعبة بملء الشاشة بدون متصفح");
 }catch(e){}};}
-const BADGE_META={fire:"🔥",bolt:"⚡",champ:"🏆",sniper:"🎯",hostking:"👑"};
+const BADGE_META={fire:"🔥",bolt:"⚡",champ:"🏆",hostking:"👑"};
 function badgeStr(b){return b&&b.length?" "+b.map(v=>BADGE_META[v]||"").join(""):"";}
 function savedBadges(name){try{const sv=JSON.parse(localStorage.getItem("pgBadges")||"null");return sv&&sv.name===name&&Array.isArray(sv.badges)?sv.badges:[];}catch(e){return[];}}
 function laughSound(){if(muted)return;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;window.AC=window.AC||new Ctx();const t0=window.AC.currentTime;[520,470,545,455,505,425,470].forEach((f,i)=>{const o=window.AC.createOscillator(),g=window.AC.createGain();o.type="sawtooth";const st=t0+i*0.12;o.frequency.setValueAtTime(f,st);o.frequency.exponentialRampToValueAtTime(Math.max(120,f*0.55),st+0.1);g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(0.10,st+0.02);g.gain.exponentialRampToValueAtTime(0.0001,st+0.11);o.connect(g);g.connect(window.AC.destination);o.start(st);o.stop(st+0.12);});}catch(e){}}
@@ -300,7 +295,7 @@ function renderRound(sc){const L=t(),r=state.round;if(!r)return;
     sc.querySelectorAll(".nameOpt").forEach(b=>b.onclick=()=>{sc.querySelectorAll(".nameOpt").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");const hv=sc.querySelector("input[type=hidden][data-c]");if(hv)hv.value=b.dataset.n;const o={};sc.querySelectorAll("[data-c]").forEach(i=>o[i.dataset.c]=i.value);api("/api/draft",authBody({answer:o}));});}
   else sendBtn.onclick=()=>submit(sc.querySelector("#ans").value);
   {const card=sc.querySelector(".card");if(card){const sk=document.createElement("button");sk.className="opt";sk.id="skipBtn";sk.textContent="⏭️ "+x("skip")+` (${r.skipCount||0}/${r.skipNeed||1})`;sk.onclick=()=>api("/api/skipvote",authBody()).then(poll);card.appendChild(sk);
-    if(state&&state.powers&&state.powers.length){const d=document.createElement("div");d.innerHTML=powersHtml();card.appendChild(d.firstChild);wirePowers(card);}}}
+    }}
   if(!answered&&(r.type==="categories"||r.type==="written"||r.type==="picture")){
     let dT=null;const sendDraft=()=>{if(answered)return;let v=null;
       if(r.type==="categories"){v={};sc.querySelectorAll("[data-c]").forEach(i=>v[i.dataset.c]=i.value);}
@@ -333,7 +328,6 @@ function renderResults(sc){const L=t(),rs=state.results;answered=false;fb=null;r
     return `<tr><td>${p.name}</td><td>${cell}</td><td>+${p.points}</td></tr>`;}).join("")+"</table>";
   if(rs&&rs.skipped)h+=`<p>⏭️ ${x("skip")} ✓</p>`;
   if(rs&&rs.double)h+=`<p style="color:#f59e0b">✖️٢ كانت جولة مضاعفة!</p>`;
-  h+=powersHtml();
   if(state.phase==="finished"&&state.standings){h+=`<h3>${L.final}</h3><table>`+state.standings.map((p,i)=>`<tr><td>${i+1}. ${avHtml(p.avatar)}${p.name}${teamDot(p.team)}${badgeStr(p.badges)}</td><td>${p.score}</td></tr>`).join("")+"</table>";
     if(state.teamTotals)h+=`<p>`+Object.keys(state.teamTotals).map(tc=>`${TEAM_META[tc].e} ${teamName(tc)}: <b>${state.teamTotals[tc]}</b>`).join(" · ")+`</p>`;
     if(state.tour&&state.tour.done)h+=`<p class="big">🏆 ${x("tourChamp")}: ${state.standings[0]?state.standings[0].name:""}</p>`;
@@ -349,7 +343,6 @@ function renderResults(sc){const L=t(),rs=state.results;answered=false;fb=null;r
     const txt="🏆 "+x("summary")+" — "+gn+"\n"+state.standings.map((p,i)=>(i+1)+". "+p.name+" — "+p.score).join("\n");
     if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{wb.textContent=x("copied");});
     window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");};
-  wirePowers(sc);
   if(state.phase==="finished"&&state.standings&&state.standings[0]&&me&&state.standings[0].name===me.name){const key=state.game+"-"+state.standings[0].score;if(window._cf!==key){window._cf=key;confetti();if(navigator.vibrate)navigator.vibrate([90,50,90]);}}
 }
 
